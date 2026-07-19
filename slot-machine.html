@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meeting Booked! 🎰 SDR Slot Machine</title>
+<style>
+  :root {
+    --gold: #f6c945;
+    --gold-dark: #b8860b;
+    --purple-deep: #1a0b2e;
+    --purple-mid: #2d1250;
+    --purple-light: #4a1a7a;
+    --pink: #ff3d81;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(ellipse at top, var(--purple-mid), var(--purple-deep) 70%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    margin: 8px 0 4px;
+    text-align: center;
+    background: linear-gradient(180deg, #fff6d5, var(--gold) 60%, var(--gold-dark));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 2px 12px rgba(246,201,69,0.35);
+  }
+  .subtitle {
+    color: #d9c8ff;
+    margin-bottom: 20px;
+    text-align: center;
+    font-size: 0.95rem;
+  }
+
+  .name-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .name-row input {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 2px solid var(--gold-dark);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 1rem;
+    width: 220px;
+  }
+  .name-row input::placeholder { color: #cbbcee; }
+
+  .machine {
+    position: relative;
+    background: linear-gradient(180deg, #3a1668, #1a0b2e);
+    border: 6px solid var(--gold);
+    border-radius: 28px;
+    padding: 28px 24px 24px;
+    box-shadow: 0 0 0 4px var(--purple-deep), 0 20px 60px rgba(0,0,0,0.5), inset 0 0 40px rgba(246,201,69,0.08);
+    max-width: 520px;
+    width: 100%;
+  }
+
+  .marquee {
+    text-align: center;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin-bottom: 16px;
+    font-size: 1rem;
+    text-shadow: 0 0 10px rgba(246,201,69,0.6);
+  }
+
+  .reels {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    background: #0d0618;
+    border-radius: 16px;
+    padding: 16px;
+    border: 3px solid var(--gold-dark);
+    box-shadow: inset 0 4px 20px rgba(0,0,0,0.7);
+  }
+
+  .reel-window {
+    width: 90px;
+    height: 100px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #150826, #241040 50%, #150826);
+    border-radius: 10px;
+    border: 2px solid var(--purple-light);
+    position: relative;
+  }
+  .reel-window::before, .reel-window::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    height: 28px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .reel-window::before { top: 0; background: linear-gradient(180deg, rgba(13,6,24,0.95), transparent); }
+  .reel-window::after { bottom: 0; background: linear-gradient(0deg, rgba(13,6,24,0.95), transparent); }
+
+  .reel-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    will-change: transform;
+  }
+  .symbol {
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    line-height: 1;
+  }
+
+  .spin-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+  }
+  .spin-btn {
+    background: linear-gradient(180deg, #ff5f9e, var(--pink) 60%, #c8125a);
+    border: 3px solid #fff2;
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: 1px;
+    padding: 14px 42px;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #9c0e46, 0 14px 24px rgba(0,0,0,0.4);
+    transition: transform 0.08s ease;
+  }
+  .spin-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #9c0e46, 0 6px 12px rgba(0,0,0,0.4); }
+  .spin-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .result {
+    margin-top: 18px;
+    text-align: center;
+    min-height: 64px;
+  }
+  .result .prize-name {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--gold);
+    text-shadow: 0 0 14px rgba(246,201,69,0.7);
+  }
+  .result .prize-sub {
+    color: #d9c8ff;
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+
+  .gear-btn {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 1.3rem;
+    cursor: pointer;
+    opacity: 0.7;
+    color: var(--gold);
+  }
+  .gear-btn:hover { opacity: 1; }
+
+  .panel {
+    max-width: 520px;
+    width: 100%;
+    margin-top: 22px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(246,201,69,0.3);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .panel h3 { margin: 0 0 10px; color: var(--gold); font-size: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 6px 4px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  th { color: #d9c8ff; font-weight: 600; }
+  td input {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 6px;
+    color: #fff;
+    padding: 5px 6px;
+    font-size: 0.85rem;
+  }
+  td.sym { font-size: 1.3rem; text-align: center; width: 40px; }
+  td.wt input { width: 55px; }
+  .panel-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .panel-actions button {
+    background: var(--purple-light);
+    border: 1px solid var(--gold-dark);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .panel-actions button:hover { background: #5c2296; }
+  .panel-actions .danger { background: #7a1440; }
+  .panel small { color: #b8a9d6; display: block; margin-top: 8px; }
+  .hidden { display: none !important; }
+
+  .history {
+    max-width: 520px;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .history h3 { color: #d9c8ff; font-size: 0.9rem; margin-bottom: 8px; }
+  .history-list {
+    max-height: 180px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+  .history-list div {
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .history-list span.h-time { color: #9d8cc4; font-size: 0.75rem; white-space: nowrap; }
+  .history-empty { color: #8a7ab0; font-style: italic; }
+  .clear-history { background: none; border: none; color: #b8a9d6; text-decoration: underline; cursor: pointer; font-size: 0.75rem; margin-top: 6px; }
+
+  canvas#confetti {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎉 Meeting Booked! 🎰</h1>
+<div class="subtitle">Spin the reels and claim your prize</div>
+
+<div class="name-row">
+  <input id="sdrName" type="text" placeholder="Your name">
+</div>
+
+<div class="machine">
+  <button class="gear-btn" id="gearBtn" title="Edit prizes">⚙️</button>
+  <div class="marquee">★ JACKPOT WHEEL ★</div>
+  <div class="reels" id="reels">
+    <div class="reel-window"><div class="reel-strip" id="strip0"></div></div>
+    <div class="reel-window"><div class="reel-strip" id="strip1"></div></div>
+    <div class="reel-window"><div class="reel-strip" id="strip2"></div></div>
+  </div>
+  <div class="spin-row">
+    <button class="spin-btn" id="spinBtn">SPIN 🎲</button>
+  </div>
+  <div class="result" id="result"></div>
+</div>
+
+<div class="panel hidden" id="panel">
+  <h3>Prize Settings</h3>
+  <table>
+    <thead>
+      <tr><th></th><th>Prize name</th><th>Rarity weight</th><th></th></tr>
+    </thead>
+    <tbody id="prizeRows"></tbody>
+  </table>
+  <div class="panel-actions">
+    <button id="addPrizeBtn">+ Add prize</button>
+    <button id="savePrizesBtn">Save</button>
+    <button class="danger" id="resetPrizesBtn">Reset to default</button>
+  </div>
+  <small>Higher weight = more common. Each prize is tied to one reel symbol. Changes save to this browser only.</small>
+</div>
+
+<div class="history">
+  <h3>Winner history</h3>
+  <div class="history-list" id="historyList"></div>
+  <button class="clear-history" id="clearHistoryBtn">clear history</button>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'sdrSlotMachinePrizes';
+  const HISTORY_KEY = 'sdrSlotMachineHistory';
+
+  const DEFAULT_PRIZES = [
+    { symbol: '🍒', name: 'High-five from the team',        weight: 30 },
+    { symbol: '🍋', name: 'Coffee gift card ($10)',          weight: 24 },
+    { symbol: '🔔', name: 'Team lunch treat',                weight: 18 },
+    { symbol: '⭐', name: 'Bluetooth earbuds',                weight: 12 },
+    { symbol: '💎', name: '$25 bonus',                        weight: 10 },
+    { symbol: '7️⃣', name: 'JACKPOT — $100 bonus + shoutout', weight: 6  },
+  ];
+
+  function loadPrizes() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return DEFAULT_PRIZES.map(p => ({...p}));
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch (e) {}
+    return DEFAULT_PRIZES.map(p => ({...p}));
+  }
+  function savePrizes(prizes) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prizes));
+  }
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+  function saveHistory(list) {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 100)));
+  }
+
+  let prizes = loadPrizes();
+  let history = loadHistory();
+  let spinning = false;
+
+  const strips = [document.getElementById('strip0'), document.getElementById('strip1'), document.getElementById('strip2')];
+  const spinBtn = document.getElementById('spinBtn');
+  const resultEl = document.getElementById('result');
+  const gearBtn = document.getElementById('gearBtn');
+  const panel = document.getElementById('panel');
+  const prizeRows = document.getElementById('prizeRows');
+  const historyList = document.getElementById('historyList');
+
+  const SYMBOL_HEIGHT = 100;
+  const REEL_REPEATS = 20; // how many times the symbol set repeats in the strip for spin effect
+
+  function buildStrip(stripEl, finalSymbol) {
+    const symbols = prizes.map(p => p.symbol);
+    let html = '';
+    for (let r = 0; r < REEL_REPEATS; r++) {
+      symbols.forEach(s => { html += `<div class="symbol">${s}</div>`; });
+    }
+    html += `<div class="symbol">${finalSymbol}</div>`;
+    stripEl.innerHTML = html;
+    stripEl.style.transition = 'none';
+    stripEl.style.transform = 'translateY(0px)';
+  }
+
+  function weightedPick() {
+    const total = prizes.reduce((sum, p) => sum + Math.max(0, Number(p.weight) || 0), 0);
+    if (total <= 0) return prizes[0];
+    let r = Math.random() * total;
+    for (const p of prizes) {
+      r -= Math.max(0, Number(p.weight) || 0);
+      if (r <= 0) return p;
+    }
+    return prizes[prizes.length - 1];
+  }
+
+  function renderIdleReels() {
+    prizes.forEach((p, i) => {
+      strips[i].innerHTML = `<div class="symbol">${p.symbol}</div>`;
+    });
+  }
+
+  function renderHistory() {
+    if (!history.length) {
+      historyList.innerHTML = '<div class="history-empty">No spins yet — book a meeting and give it a spin!</div>';
+      return;
+    }
+    historyList.innerHTML = history.map(h =>
+      `<div><span>${escapeHtml(h.name)} — ${escapeHtml(h.prize)}</span><span class="h-time">${h.time}</span></div>`
+    ).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderPrizeRows() {
+    prizeRows.innerHTML = prizes.map((p, i) => `
+      <tr data-idx="${i}">
+        <td class="sym">${p.symbol}</td>
+        <td><input type="text" class="prize-name-input" value="${escapeHtml(p.name)}"></td>
+        <td class="wt"><input type="number" min="0" class="prize-weight-input" value="${p.weight}"></td>
+        <td><button class="danger row-remove" style="padding:4px 8px;font-size:0.75rem;">✕</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function beep(freqStart, freqEnd, duration, type = 'sine', delay = 0) {
+    try {
+      const ctx = beep._ctx || (beep._ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      const startTime = ctx.currentTime + delay;
+      osc.frequency.setValueAtTime(freqStart, startTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), startTime + duration);
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.15, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    } catch (e) {}
+  }
+
+  function playTick() { beep(280, 220, 0.06, 'square'); }
+  function playWinFanfare() {
+    beep(523, 523, 0.12, 'triangle', 0);
+    beep(659, 659, 0.12, 'triangle', 0.12);
+    beep(784, 784, 0.25, 'triangle', 0.24);
+  }
+
+  // Confetti
+  const confettiCanvas = document.getElementById('confetti');
+  const cctx = confettiCanvas.getContext('2d');
+  let confettiParticles = [];
+  let confettiRunning = false;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function launchConfetti() {
+    const colors = ['#f6c945', '#ff3d81', '#7a3ff2', '#41e0a3', '#ffffff'];
+    confettiParticles = [];
+    for (let i = 0; i < 140; i++) {
+      confettiParticles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 200,
+        r: 4 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 3,
+        vy: 2 + Math.random() * 4,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 0.3,
+      });
+    }
+    if (!confettiRunning) {
+      confettiRunning = true;
+      requestAnimationFrame(animateConfetti);
+    }
+  }
+
+  function animateConfetti() {
+    cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let anyAlive = false;
+    confettiParticles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      if (p.y < confettiCanvas.height + 20) anyAlive = true;
+      cctx.save();
+      cctx.translate(p.x, p.y);
+      cctx.rotate(p.rot);
+      cctx.fillStyle = p.color;
+      cctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.6);
+      cctx.restore();
+    });
+    if (anyAlive) {
+      requestAnimationFrame(animateConfetti);
+    } else {
+      confettiRunning = false;
+      cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  function spin() {
+    if (spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    resultEl.innerHTML = '';
+
+    const winner = weightedPick();
+
+    strips.forEach((stripEl, i) => {
+      buildStrip(stripEl, winner.symbol);
+    });
+
+    const stopDelays = [1400, 1900, 2400];
+    const durations = [1400, 1900, 2400];
+
+    strips.forEach((stripEl, i) => {
+      const totalHeight = SYMBOL_HEIGHT * (REEL_REPEATS * prizes.length);
+      requestAnimationFrame(() => {
+        stripEl.style.transition = `transform ${durations[i]}ms cubic-bezier(0.15, 0.85, 0.3, 1)`;
+        stripEl.style.transform = `translateY(-${totalHeight}px)`;
+      });
+    });
+
+    let tickInterval = setInterval(playTick, 90);
+    setTimeout(() => clearInterval(tickInterval), 2500);
+
+    setTimeout(() => {
+      spinning = false;
+      spinBtn.disabled = false;
+      playWinFanfare();
+      launchConfetti();
+
+      resultEl.innerHTML = `
+        <div class="prize-name">${winner.symbol} ${escapeHtml(winner.name)}</div>
+        <div class="prize-sub">Congrats! Enjoy your prize.</div>
+      `;
+
+      const name = (document.getElementById('sdrName').value || 'Anonymous SDR').trim();
+      history.unshift({
+        name,
+        prize: winner.name,
+        time: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      });
+      saveHistory(history);
+      renderHistory();
+    }, Math.max(...durations) + 150);
+  }
+
+  gearBtn.addEventListener('click', () => {
+    panel.classList.toggle('hidden');
+    if (!panel.classList.contains('hidden')) renderPrizeRows();
+  });
+
+  document.getElementById('addPrizeBtn').addEventListener('click', () => {
+    prizes.push({ symbol: '🎁', name: 'New prize', weight: 10 });
+    renderPrizeRows();
+  });
+
+  document.getElementById('savePrizesBtn').addEventListener('click', () => {
+    const rows = prizeRows.querySelectorAll('tr');
+    const updated = [];
+    rows.forEach(row => {
+      const idx = Number(row.getAttribute('data-idx'));
+      const nameVal = row.querySelector('.prize-name-input').value.trim() || 'Prize';
+      const weightVal = Math.max(0, Number(row.querySelector('.prize-weight-input').value) || 0);
+      updated.push({ symbol: prizes[idx].symbol, name: nameVal, weight: weightVal });
+    });
+    prizes = updated;
+    savePrizes(prizes);
+    renderIdleReels();
+    panel.classList.add('hidden');
+  });
+
+  document.getElementById('resetPrizesBtn').addEventListener('click', () => {
+    prizes = DEFAULT_PRIZES.map(p => ({...p}));
+    savePrizes(prizes);
+    renderPrizeRows();
+    renderIdleReels();
+  });
+
+  prizeRows.addEventListener('click', (e) => {
+    if (e.target.classList.contains('row-remove')) {
+      const row = e.target.closest('tr');
+      const idx = Number(row.getAttribute('data-idx'));
+      if (prizes.length > 1) {
+        prizes.splice(idx, 1);
+        renderPrizeRows();
+      }
+    }
+  });
+
+  document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+    if (confirm('Clear all winner history?')) {
+      history = [];
+      saveHistory(history);
+      renderHistory();
+    }
+  });
+
+  spinBtn.addEventListener('click', spin);
+
+  renderIdleReels();
+  renderHistory();
+})();
+</script>
+
+</body>
+</html>
